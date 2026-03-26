@@ -1,82 +1,70 @@
-// src/users/users.controller.ts
-
 import {
   Controller,
   Get,
   Post,
   Body,
+  Patch,
   Param,
   Delete,
-  UseGuards,
   Request,
 } from '@nestjs/common';
-
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { JwtGuard } from 'src/auth/guards/auth.guard';
+// Кастомный интерфейс для запроса с пользователем
+interface RequestWithUser extends Request {
+  user: {
+    id: string;
+    email: string;
+    role: string;
+    [key: string]: any;
+  };
+}
 
-@ApiTags('Users')
+@ApiTags('users')
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  // ---------------- CREATE USER ----------------
-
-  @ApiOperation({ summary: 'Создание пользователя' })
-  @ApiResponse({ status: 201, description: 'Пользователь успешно создан' })
-  @ApiResponse({ status: 400, description: 'Некорректные данные' })
   @Post()
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  @ApiOperation({ summary: 'Create user' })
+  @ApiResponse({ status: 201, description: 'User created' })
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
   }
 
-  // ---------------- GET ALL USERS ----------------
-
-  @ApiOperation({ summary: 'Получение всех пользователей' })
-  @ApiResponse({ status: 200, description: 'Список всех пользователей' })
   @Get()
+  @ApiOperation({ summary: 'Get all users' })
   findAll() {
     return this.usersService.findAll();
   }
 
-  // ⭐ BONUS: CURRENT USER PROFILE
-
-  @ApiOperation({ summary: 'Профиль текущего пользователя' })
-  @ApiResponse({ status: 200, description: 'Текущий пользователь' })
-  @UseGuards(JwtGuard)
-  @Get('me')
-  getMe(@Request() req) {
-    return this.usersService.findMe(req.user.id);
-  }
-
-  // ---------------- USER TASKS ----------------
-
-  @ApiOperation({ summary: 'Получение задач пользователя' })
-  @ApiResponse({ status: 200, description: 'Список задач пользователя' })
-  @ApiResponse({ status: 404, description: 'Пользователь не найден' })
-  @Get(':id/tasks')
-  findTasks(@Param('id') id: string) {
-    return this.usersService.findWithTasks(id);
-  }
-
-  // ---------------- GET USER BY ID ----------------
-
-  @ApiOperation({ summary: 'Получение пользователя по ID' })
-  @ApiResponse({ status: 200, description: 'Пользователь найден' })
-  @ApiResponse({ status: 404, description: 'Пользователь не найден' })
   @Get(':id')
+  @ApiOperation({ summary: 'Get user by id' })
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
 
-  // ---------------- DELETE USER ----------------
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update user' })
+  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+    return this.usersService.update(id, updateUserDto);
+  }
 
-  @ApiOperation({ summary: 'Удаление пользователя' })
-  @ApiResponse({ status: 200, description: 'Пользователь удалён' })
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete user' })
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
+  }
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({ status: 200, description: 'Returns current user data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getMe(@Request() req: RequestWithUser) {
+    return this.usersService.getMe(req.user);
   }
 }

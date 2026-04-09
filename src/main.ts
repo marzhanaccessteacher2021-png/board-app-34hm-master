@@ -8,6 +8,13 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.use(cookieParser());
+  
+    // Это разрешает запросы с Next.js фронтенда
+  app.enableCors({
+    origin: 'http://localhost:3001', // адрес Next.js
+    credentials: true, // ОБЯЗАТЕЛЬНО — иначе cookies не работают
+  });
+
 
   app.useGlobalPipes(
     new ValidationPipe({

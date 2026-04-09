@@ -12,8 +12,8 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Authorization } from 'src/auth/decorators/authorization.decorator';
 
-// Кастомный интерфейс для запроса с пользователем
 interface RequestWithUser extends Request {
   user: {
     id: string;
@@ -41,6 +41,16 @@ export class UsersController {
     return this.usersService.findAll();
   }
 
+  // ← ПЕРЕМЕЩЕНО ВЫШЕ :id и добавлен @Authorization()
+  @Get('me')
+  @ApiBearerAuth()
+  @Authorization()
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({ status: 200, description: 'Returns current user data' })
+  getMe(@Request() req: RequestWithUser) {
+    return this.usersService.getMe(req.user);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get user by id' })
   findOne(@Param('id') id: string) {
@@ -57,14 +67,5 @@ export class UsersController {
   @ApiOperation({ summary: 'Delete user' })
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
-  }
-
-  @Get('me')
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({ status: 200, description: 'Returns current user data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getMe(@Request() req: RequestWithUser) {
-    return this.usersService.getMe(req.user);
   }
 }
